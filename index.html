@@ -161,6 +161,19 @@ document.getElementById('signupBtn').addEventListener('click',async()=>{
  if(!email||password.length<6){showAuth('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');}
  else{
   const {data,error}=await sb.auth.signUp({email,password});
+  document.getElementById('forgotPasswordBtn').addEventListener('click',async()=>{
+ const email=document.getElementById('authEmail').value.trim();
+ if(!email){
+  showAuth('Digite seu e-mail primeiro.');
+  document.getElementById('authEmail').focus();
+  return;
+ }
+ const {error}=await sb.auth.resetPasswordForEmail(email,{
+  redirectTo:window.location.origin
+ });
+ if(error)showAuth('Erro ao enviar recuperação: '+error.message);
+ else showAuth('Se o e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
+});
   if(error)showAuth('Não foi possível criar a conta: '+error.message);
   else if(data.session)await activateUser(data.user);
   else showAuth('Cadastro iniciado. Confira seu e-mail para confirmar a conta e depois entre por aqui.');
@@ -169,10 +182,33 @@ document.getElementById('signupBtn').addEventListener('click',async()=>{
 });
 async function logout(){const {error}=await sb.auth.signOut();if(error){alert('Não foi possível sair: '+error.message);return;}currentUser=null;entries=[];showAuth('Você saiu da sua conta.');}
 async function startApp(){
+ sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+   setTimeout(async()=>{
+    const password=prompt('Digite sua nova senha (mínimo 6 caracteres):');
+    if(password===null)return;
+    if(password.length<6){
+     showAuth('A senha precisa ter pelo menos 6 caracteres.');
+     return;
+    }
+    const {error}=await sb.auth.updateUser({password});
+    if(error)showAuth('Erro ao alterar senha: '+error.message);
+    else showAuth('Senha alterada com sucesso! Você já pode entrar.');
+   },0);
+  }
+  if(event==='SIGNED_OUT'){
+   currentUser=null;
+   entries=[];
+   showAuth('Você saiu da sua conta.');
+  }
+ });
  const {data,error}=await sb.auth.getSession();
- if(error){showAuth('Erro ao verificar a sessão: '+error.message);return;}
- if(data.session)await activateUser(data.session.user);else showAuth();
- sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;entries=[];showAuth('Você saiu da sua conta.');}});
+ if(error){
+  showAuth('Erro ao verificar a sessão: '+error.message);
+  return;
+ }
+ if(data.session)await activateUser(data.session.user);
+ else showAuth();
 }
 document.getElementById('date').value=today();
 function save(){if(currentUser)localStorage.setItem(cacheKey(),JSON.stringify(entries));render();}
