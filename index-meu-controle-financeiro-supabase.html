@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b35">
+<title>Meu Controle Financeiro</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#172522;--muted:#687772;--green:#176b55;--red:#c84d4d;--line:#e4ebe7;--soft:#eaf3ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+[hidden]{display:none!important}
+header{background:#123b35;color:white;padding:24px 18px 30px;border-radius:0 0 24px 24px}.wrap{max-width:780px;margin:auto}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}h1{font-size:25px;margin:5px 0 18px}
+.balance-label{opacity:.8;font-size:13px}.balance{font-size:34px;font-weight:750;margin:3px 0 16px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary div{background:#ffffff18;border:1px solid #ffffff25;border-radius:14px;padding:12px}.summary small{display:block;opacity:.8;font-size:12px}.summary strong{display:block;margin-top:4px;font-size:17px}
+main{padding:16px 14px 36px}.panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:14px;box-shadow:0 3px 14px #183b3010}
+h2{font-size:17px;margin:0 0 13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}input,select,button{font:inherit}
+input,select{width:100%;border:1px solid #d9e2dd;border-radius:11px;padding:11px;background:white;color:var(--ink);min-width:0}
+.field{margin-bottom:11px}.wide{grid-column:1/-1}.types{display:flex;gap:8px;margin-bottom:12px}.types button{flex:1;border:1px solid var(--line);background:#f7faf8;color:var(--ink);border-radius:11px;padding:10px}.types button.active{background:var(--soft);border-color:var(--green);color:var(--green);font-weight:700}
+.primary{width:100%;border:0;border-radius:12px;padding:13px;background:var(--green);color:white;font-weight:700}.secondary{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:white;color:var(--ink)}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar input,.toolbar select{flex:1;min-width:130px}
+.item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.desc{font-weight:650}.meta{font-size:12px;color:var(--muted);margin-top:3px}.tags{font-size:11px;color:var(--green);margin-top:4px}.amount{font-weight:750;white-space:nowrap}.income{color:var(--green)}.expense{color:var(--red)}.actions{display:flex;gap:6px;margin-top:6px}.actions button{font-size:12px;padding:5px 8px}
+.empty{color:var(--muted);text-align:center;padding:20px 6px;font-size:14px}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:10px 0 0}.status{font-size:12px;color:var(--muted);margin-top:8px}
+.filtergrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.report{background:#f7faf8;border:1px solid var(--line);border-radius:12px;padding:13px;margin-top:12px}
+.reportrow{display:flex;justify-content:space-between;padding:4px 0;font-size:14px}.reportrow.total{font-weight:750;border-top:1px solid var(--line);margin-top:5px;padding-top:9px}
+.auth-wrap{max-width:480px;margin:7vh auto;padding:16px}.auth-card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 3px 14px #183b3010}.auth-card h1{color:var(--ink);margin:0 0 8px;font-size:24px}.auth-card p{color:var(--muted);font-size:13px;line-height:1.5}.auth-card .field{margin:16px 0}.auth-actions{display:grid;gap:9px;margin-top:16px}.auth-message{font-size:13px;line-height:1.5;margin-top:12px;color:var(--green)}.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.topline .secondary{color:white;border-color:#ffffff70;background:#ffffff18}
+@media(max-width:440px){.grid,.filtergrid{grid-template-columns:1fr 1fr}.balance{font-size:30px}}
+@media print{body{background:white}header{border-radius:0}.no-print,form,.actions{display:none!important}main{padding:8px}.panel{box-shadow:none;break-inside:avoid}.item{break-inside:avoid}}
+</style>
+</head>
+<body>
+<section id="authPanel" class="auth-wrap">
+ <div class="auth-card">
+  <div class="eyebrow" style="color:var(--green)">Seu dinheiro em ordem</div>
+  <h1>Meu Controle Financeiro</h1>
+  <p>Entre com sua conta para acessar seus lançamentos em qualquer aparelho.</p>
+  <form id="authForm">
+   <div class="field"><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="email" required></div>
+   <div class="field"><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required></div>
+   <div class="auth-actions">
+    <button class="primary" id="loginBtn" type="submit">Entrar</button>
+    <button class="secondary" id="signupBtn" type="button">Criar conta</button>
+   </div>
+  </form>
+  <div id="authMessage" class="auth-message" role="status"></div>
+ </div>
+</section>
+<div id="appShell" hidden>
+<header><div class="wrap">
+ <div class="topline no-print"><div class="eyebrow">Seu dinheiro em ordem</div><button type="button" class="secondary" onclick="logout()">Sair da conta</button></div>
+ <h1>Meu Controle Financeiro</h1>
+ <div class="balance-label">Saldo geral</div><div class="balance" id="balance">R$ 0,00</div>
+ <div class="summary"><div><small>Entradas</small><strong id="income">R$ 0,00</strong></div><div><small>Saídas</small><strong id="expense">R$ 0,00</strong></div></div>
+</div></header>
+<main class="wrap">
+ <section class="panel">
+  <h2 id="formTitle">Nova movimentação</h2>
+  <div class="types"><button type="button" id="expenseType" class="active" onclick="setType('saida')">Saída</button><button type="button" id="incomeType" onclick="setType('entrada')">Entrada</button></div>
+  <form id="entryForm">
+   <div class="grid">
+    <div class="field"><label for="date">Data</label><input id="date" type="date" required></div>
+    <div class="field"><label for="amount">Valor (R$)</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+    <div class="field wide"><label for="description">Descrição</label><input id="description" maxlength="100" placeholder="Ex.: combustível, mercado, corrida..." required></div>
+    <div class="field"><label for="activity">Identificação / atividade</label><input id="activity" maxlength="50" list="activityOptions" placeholder="Ex.: Uber, 99, particular"><datalist id="activityOptions"></datalist></div>
+    <div class="field"><label for="categories">Categorias (separe por vírgula)</label><input id="categories" maxlength="100" list="categoryOptions" placeholder="Sugestão automática"><datalist id="categoryOptions"><option value="Carro"><option value="Trabalho"><option value="Casa"><option value="Alimentação"><option value="Saúde"><option value="Lazer"><option value="Contas"><option value="Outros"></datalist></div>
+   </div>
+   <p class="hint" id="suggestion">A categoria será sugerida conforme a descrição. Você pode alterar ou acrescentar categorias.</p>
+   <button class="primary" id="saveBtn" type="submit">Adicionar movimentação</button>
+   <button type="button" class="secondary" id="cancelEdit" style="display:none;margin-top:8px;width:100%" onclick="resetForm()">Cancelar edição</button>
+  </form>
+  <p class="hint">Seus lançamentos são sincronizados com sua conta. Use o backup periodicamente como cópia de segurança.</p>
+ </section>
+ <section class="panel">
+  <h2>Filtros e histórico</h2>
+  <div class="filtergrid">
+   <div><label for="monthFilter">Mês</label><input type="month" id="monthFilter"></div>
+   <div><label for="activityFilter">Identificação</label><select id="activityFilter"><option value="">Todas</option></select></div>
+   <div><label for="categoryFilter">Categoria</label><select id="categoryFilter"><option value="">Todas</option></select></div>
+   <div><label for="typeFilter">Tipo</label><select id="typeFilter"><option value="">Entradas e saídas</option><option value="entrada">Entradas</option><option value="saida">Saídas</option></select></div>
+  </div>
+  <div class="toolbar no-print" style="margin-top:10px"><button class="secondary" onclick="clearFilters()">Limpar filtros</button></div>
+  <div class="report" id="filteredSummary"></div><div id="list"></div>
+ </section>
+ <section class="panel">
+  <h2>Salvar e compartilhar período</h2>
+  <div class="filtergrid">
+   <div><label for="startDate">Data inicial</label><input type="date" id="startDate"></div>
+   <div><label for="endDate">Data final</label><input type="date" id="endDate"></div>
+   <div class="wide"><label for="reportActivity">Identificação no relatório</label><select id="reportActivity"><option value="">Todas as identificações</option></select></div>
+  </div>
+  <div class="toolbar no-print" style="margin-top:12px">
+   <button class="primary" style="flex:1" onclick="generateReport()">Gerar relatório</button>
+   <button class="secondary" onclick="shareReport()">Compartilhar</button>
+   <button class="secondary" onclick="printReport()">Salvar PDF</button>
+  </div>
+  <div id="reportOutput" class="report"><span class="hint">Escolha o período e toque em “Gerar relatório”.</span></div>
+  <p class="hint">“Salvar PDF” abre a impressão do aparelho; escolha “Salvar como PDF”. O compartilhamento depende dos recursos disponíveis no seu celular.</p>
+ </section>
+ <section class="panel">
+  <h2>Backup dos dados</h2>
+  <div class="toolbar no-print"><button class="secondary" onclick="exportData()">Exportar backup</button><label class="secondary" style="margin:0;cursor:pointer">Importar backup<input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)"></label></div>
+  <p class="hint">O backup inclui lançamentos, identificações e categorias. A importação substitui os dados atuais desta conta.</p>
+  <div class="status" id="status">Conectando à sua conta...</div>
+ </section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://cxyxiuvkhqgqwqijgoqz.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_lvZ7RW2tQztRF_hvgWIDng_UlHH96_i';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const KEY='meu_controle_financeiro_v1';
+let entries=[],currentUser=null,type='saida',editing=null,lastReport=[],busy=false;
+const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const cacheKey=()=>KEY+'_user_'+currentUser.id;
+function setStatus(msg){const el=document.getElementById('status');if(el)el.textContent=msg;}
+function showAuth(msg=''){document.getElementById('authPanel').hidden=false;document.getElementById('appShell').hidden=true;document.getElementById('authMessage').textContent=msg;}
+function showApp(){document.getElementById('authPanel').hidden=true;document.getElementById('appShell').hidden=false;}
+function readLegacy(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[];}catch{return [];}}
+function normalizeEntry(e){return {...e,amount:Number(e.amount),activity:e.activity||'',categories:Array.isArray(e.categories)?e.categories:(e.category?[e.category]:[])};}
+async function activateUser(user){
+ currentUser=user;showApp();setStatus('Carregando seus lançamentos...');
+ const {data,error}=await sb.from('movimentacoes').select('*').eq('user_id',user.id).order('date',{ascending:false});
+ if(error){setStatus('Erro ao carregar dados: '+error.message);alert('Não foi possível carregar seus dados. Confira sua conexão e as políticas de acesso.');return;}
+ let remote=data||[];
+ const legacy=readLegacy();
+ const migrationKey=KEY+'_migration_'+user.id;
+ if(remote.length===0&&legacy.length>0&&!localStorage.getItem(migrationKey)){
+  const migrate=confirm(`Encontramos ${legacy.length} lançamento(s) salvos neste aparelho. Deseja transferi-los para sua conta na nuvem? Os dados locais serão mantidos como cópia.`);
+  if(migrate){
+   const payload=legacy.map(e=>({user_id:user.id,date:e.date,amount:Number(e.amount),description:e.description,activity:e.activity||'',categories:Array.isArray(e.categories)?e.categories:(e.category?[e.category]:[]),type:e.type}));
+   const {data:inserted,error:insertError}=await sb.from('movimentacoes').insert(payload).select();
+   if(insertError){setStatus('Falha na migração: '+insertError.message);alert('Não foi possível migrar os lançamentos. Os dados originais continuam salvos neste aparelho.');return;}
+   remote=inserted||[];localStorage.setItem(migrationKey,'done');
+   setStatus('Lançamentos antigos transferidos para a nuvem.');
+  }else{localStorage.setItem(migrationKey,'skipped');setStatus('Dados locais antigos preservados. Você pode exportar um backup para importá-los depois.');}
+ }else if(remote.length>0&&legacy.length>0&&!localStorage.getItem(migrationKey)){
+  setStatus('Sua conta já tem dados na nuvem. O backup local antigo foi preservado neste aparelho e não foi misturado automaticamente.');
+  localStorage.setItem(migrationKey,'cloud_has_data');
+ }
+ entries=remote.map(normalizeEntry);
+ localStorage.setItem(cacheKey(),JSON.stringify(entries));
+ document.getElementById('date').value=today();render();
+ if(!document.getElementById('status').textContent.startsWith('Lançamentos antigos')&&!document.getElementById('status').textContent.startsWith('Dados locais')&&!document.getElementById('status').textContent.startsWith('Sua conta'))setStatus('Sincronizado com a nuvem. Conta: '+user.email);
+}
+document.getElementById('authForm').addEventListener('submit',async ev=>{
+ ev.preventDefault();if(busy)return;busy=true;
+ const btn=document.getElementById('loginBtn');btn.disabled=true;btn.textContent='Entrando...';
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;
+ const {data,error}=await sb.auth.signInWithPassword({email,password});
+ if(error)showAuth('Não foi possível entrar: '+error.message);else await activateUser(data.user);
+ busy=false;btn.disabled=false;btn.textContent='Entrar';
+});
+document.getElementById('signupBtn').addEventListener('click',async()=>{
+ if(busy)return;busy=true;const btn=document.getElementById('signupBtn');btn.disabled=true;btn.textContent='Criando...';
+ const email=document.getElementById('authEmail').value.trim(),password=document.getElementById('authPassword').value;
+ if(!email||password.length<6){showAuth('Informe um e-mail válido e uma senha com pelo menos 6 caracteres.');}
+ else{
+  const {data,error}=await sb.auth.signUp({email,password});
+  if(error)showAuth('Não foi possível criar a conta: '+error.message);
+  else if(data.session)await activateUser(data.user);
+  else showAuth('Cadastro iniciado. Confira seu e-mail para confirmar a conta e depois entre por aqui.');
+ }
+ busy=false;btn.disabled=false;btn.textContent='Criar conta';
+});
+async function logout(){const {error}=await sb.auth.signOut();if(error){alert('Não foi possível sair: '+error.message);return;}currentUser=null;entries=[];showAuth('Você saiu da sua conta.');}
+async function startApp(){
+ const {data,error}=await sb.auth.getSession();
+ if(error){showAuth('Erro ao verificar a sessão: '+error.message);return;}
+ if(data.session)await activateUser(data.session.user);else showAuth();
+ sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){currentUser=null;entries=[];showAuth('Você saiu da sua conta.');}});
+}
+document.getElementById('date').value=today();
+function save(){if(currentUser)localStorage.setItem(cacheKey(),JSON.stringify(entries));render();}
+function setType(t){type=t;document.getElementById('expenseType').classList.toggle('active',t==='saida');document.getElementById('incomeType').classList.toggle('active',t==='entrada');}
+function guessCategories(desc){
+ const s=norm(desc),rules=[
+  [/combust|gasolina|etanol|alcool|posto|pneu|oleo|oficina|lavagem|estacionamento|pedagio|mecanica|ipva|seguro.*carro/,'Carro'],
+  [/uber|99|corrida|passageiro|frete|entrega|cliente|transporte particular/,'Trabalho'],
+  [/mercado|supermercado|acougue|padaria|almoco|jantar|lanche|comida|restaurante/,'Alimentação'],
+  [/aluguel|condominio|energia|luz|agua|internet|gas de cozinha|moveis|limpeza/,'Casa'],
+  [/farmacia|remedio|consulta|medico|dentista|exame/,'Saúde'],
+  [/cinema|viagem|jogo|show|passeio|streaming/,'Lazer'],
+  [/cartao|boleto|parcela|emprestimo|juros|imposto|telefone/,'Contas']
+ ];
+ const found=rules.filter(([re])=>re.test(s)).map(([,c])=>c);
+ if(!found.length)return ['Outros'];
+ if(found.includes('Carro')&&/(uber|99|corrida|passageiro|frete|entrega)/.test(s))found.push('Trabalho');
+ return [...new Set(found)];
+}
+document.getElementById('description').addEventListener('input',()=>{
+ if(editing!==null)return;
+ const cats=guessCategories(document.getElementById('description').value);
+ document.getElementById('categories').value=cats.join(', ');
+ document.getElementById('suggestion').textContent='Sugestão automática: '+cats.join(', ')+'. Você pode alterar ou acrescentar categorias.';
+});
+function parseCats(s){return [...new Set(String(s||'').split(',').map(x=>x.trim()).filter(Boolean))];}
+document.getElementById('entryForm').addEventListener('submit',async ev=>{
+ ev.preventDefault();if(!currentUser||busy)return;
+ const date=document.getElementById('date').value,amount=Number(document.getElementById('amount').value),description=document.getElementById('description').value.trim(),activity=document.getElementById('activity').value.trim(),categories=parseCats(document.getElementById('categories').value);
+ if(!date||!description||!Number.isFinite(amount)||amount<=0)return;
+ busy=true;const btn=document.getElementById('saveBtn');btn.disabled=true;btn.textContent='Salvando...';
+ const item={date,amount,description,activity,categories,type};
+ let result;
+ if(editing!==null){
+  const {data,error}=await sb.from('movimentacoes').update(item).eq('id',editing).eq('user_id',currentUser.id).select().single();
+  result={data,error};
+ }else{
+  const {data,error}=await sb.from('movimentacoes').insert({...item,user_id:currentUser.id}).select().single();
+  result={data,error};
+ }
+ if(result.error){alert('Não foi possível salvar na nuvem: '+result.error.message);setStatus('Erro de sincronização. Nenhuma alteração foi confirmada.');}
+ else{
+  if(editing!==null)entries=entries.map(e=>e.id===editing?normalizeEntry(result.data):e);
+  else entries.unshift(normalizeEntry(result.data));
+  save();resetForm();setStatus('Salvo e sincronizado com a nuvem.');
+ }
+ busy=false;btn.disabled=false;btn.textContent=editing!==null?'Salvar alterações':'Adicionar movimentação';
+});
+function resetForm(){editing=null;document.getElementById('entryForm').reset();document.getElementById('date').value=today();document.getElementById('formTitle').textContent='Nova movimentação';document.getElementById('saveBtn').textContent='Adicionar movimentação';document.getElementById('cancelEdit').style.display='none';document.getElementById('suggestion').textContent='A categoria será sugerida conforme a descrição. Você pode alterar ou acrescentar categorias.';setType('saida');}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function editEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;editing=id;type=e.type;setType(type);document.getElementById('date').value=e.date;document.getElementById('amount').value=e.amount;document.getElementById('description').value=e.description;document.getElementById('activity').value=e.activity||'';document.getElementById('categories').value=(e.categories||[]).join(', ');document.getElementById('formTitle').textContent='Editar movimentação';document.getElementById('saveBtn').textContent='Salvar alterações';document.getElementById('cancelEdit').style.display='block';window.scrollTo({top:0,behavior:'smooth'});}
+async function deleteEntry(id){if(!currentUser||!confirm('Excluir esta movimentação?'))return;const {error}=await sb.from('movimentacoes').delete().eq('id',id).eq('user_id',currentUser.id);if(error){alert('Não foi possível excluir: '+error.message);return;}entries=entries.filter(e=>e.id!==id);save();if(editing===id)resetForm();setStatus('Excluído e sincronizado com a nuvem.');}
+function totals(arr){let inc=0,out=0;arr.forEach(e=>e.type==='entrada'?inc+=Number(e.amount):out+=Number(e.amount));return {inc,out,balance:inc-out};}
+function fillSelect(id,values,first){const el=document.getElementById(id),old=el.value;el.innerHTML=`<option value="">${first}</option>`+[...values].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old;}
+function refreshOptions(){
+ fillSelect('activityFilter',new Set(entries.map(e=>e.activity).filter(Boolean)),'Todas');
+ fillSelect('reportActivity',new Set(entries.map(e=>e.activity).filter(Boolean)),'Todas as identificações');
+ fillSelect('categoryFilter',new Set(entries.flatMap(e=>e.categories||[])),'Todas');
+ document.getElementById('activityOptions').innerHTML=[...new Set(entries.map(e=>e.activity).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+}
+function filteredEntries(){
+ const month=document.getElementById('monthFilter').value,act=document.getElementById('activityFilter').value,cat=document.getElementById('categoryFilter').value,typ=document.getElementById('typeFilter').value;
+ return entries.filter(e=>(!month||e.date.startsWith(month))&&(!act||e.activity===act)&&(!cat||(e.categories||[]).includes(cat))&&(!typ||e.type===typ));
+}
+function render(){
+ const t=totals(entries);document.getElementById('income').textContent=brl(t.inc);document.getElementById('expense').textContent=brl(t.out);document.getElementById('balance').textContent=brl(t.balance);
+ refreshOptions();const shown=filteredEntries().sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id))),list=document.getElementById('list'),s=totals(shown);
+ document.getElementById('filteredSummary').innerHTML=`<div class="reportrow"><span>Entradas filtradas</span><strong class="income">${brl(s.inc)}</strong></div><div class="reportrow"><span>Saídas filtradas</span><strong class="expense">${brl(s.out)}</strong></div><div class="reportrow total"><span>Saldo do filtro</span><strong>${brl(s.balance)}</strong></div>`;
+ if(!shown.length){list.innerHTML='<div class="empty">Nenhuma movimentação encontrada com esses filtros.</div>';return;}
+ list.innerHTML=shown.map(e=>`<div class="item"><div><div class="desc">${esc(e.description)}</div><div class="meta">${e.date.split('-').reverse().join('/')} · ${e.type==='entrada'?'Entrada':'Saída'}${e.activity?' · '+esc(e.activity):''}</div>${e.categories?.length?`<div class="tags">${e.categories.map(esc).join(' · ')}</div>`:''}<div class="actions"><button class="secondary" onclick="editEntry('${e.id}')">Editar</button><button class="secondary" onclick="deleteEntry('${e.id}')">Excluir</button></div></div><div class="amount ${e.type==='entrada'?'income':'expense'}">${e.type==='entrada'?'+':'−'} ${brl(e.amount)}</div></div>`).join('');
+}
+['monthFilter','activityFilter','categoryFilter','typeFilter'].forEach(id=>document.getElementById(id).addEventListener('change',render));
+function clearFilters(){['monthFilter','activityFilter','categoryFilter','typeFilter'].forEach(id=>document.getElementById(id).value='');render();}
+function periodEntries(){const start=document.getElementById('startDate').value,end=document.getElementById('endDate').value,act=document.getElementById('reportActivity').value;if(!start||!end||start>end){alert('Informe um período válido, com data inicial e final.');return null;}return entries.filter(e=>e.date>=start&&e.date<=end&&(!act||e.activity===act)).sort((a,b)=>a.date.localeCompare(b.date));}
+function reportHTML(arr){
+ const t=totals(arr),start=document.getElementById('startDate').value,end=document.getElementById('endDate').value,act=document.getElementById('reportActivity').value;
+ const lines=arr.map(e=>`<div class="item"><div><div class="desc">${esc(e.description)}</div><div class="meta">${e.date.split('-').reverse().join('/')} · ${e.type==='entrada'?'Entrada':'Saída'}${e.activity?' · '+esc(e.activity):''}</div><div class="tags">${(e.categories||[]).map(esc).join(' · ')}</div></div><div class="amount ${e.type==='entrada'?'income':'expense'}">${e.type==='entrada'?'+':'−'} ${brl(e.amount)}</div></div>`).join('');
+ return `<h3 style="margin:0 0 8px">Relatório financeiro</h3><div class="meta">Período: ${start.split('-').reverse().join('/')} a ${end.split('-').reverse().join('/')} · ${act? 'Identificação: '+esc(act):'Todas as identificações'}</div><div class="reportrow"><span>Entradas</span><strong class="income">${brl(t.inc)}</strong></div><div class="reportrow"><span>Saídas</span><strong class="expense">${brl(t.out)}</strong></div><div class="reportrow total"><span>Saldo do período</span><strong>${brl(t.balance)}</strong></div><div style="margin-top:10px">${lines||'<div class="empty">Sem movimentações neste período.</div>'}</div>`;
+}
+function generateReport(){const arr=periodEntries();if(!arr)return;lastReport=arr;document.getElementById('reportOutput').innerHTML=reportHTML(arr);}
+function printReport(){if(!lastReport.length&& !document.getElementById('reportOutput').innerText.includes('Relatório financeiro')){generateReport();if(!lastReport.length&&document.getElementById('reportOutput').innerText.includes('Escolha'))return;}const content=document.getElementById('reportOutput').innerHTML;const win=window.open('','_blank');if(!win){alert('Permita a abertura de janelas para salvar o PDF.');return;}win.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório financeiro</title><style>body{font:14px Arial;padding:24px;color:#172522}h3{font-size:20px}.meta{color:#687772;font-size:12px}.reportrow{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ddd}.total{font-weight:bold}.item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ddd}.desc{font-weight:bold}.income{color:#176b55}.expense{color:#c84d4d}</style><body>${content}<script>window.onload=()=>window.print()<\/script></body></html>`);win.document.close();}
+async function shareReport(){const arr=periodEntries();if(!arr)return;lastReport=arr;const t=totals(arr),start=document.getElementById('startDate').value.split('-').reverse().join('/'),end=document.getElementById('endDate').value.split('-').reverse().join('/'),act=document.getElementById('reportActivity').value;const textReport=`RELATÓRIO FINANCEIRO\nPeríodo: ${start} a ${end}\nIdentificação: ${act||'Todas'}\nEntradas: ${brl(t.inc)}\nSaídas: ${brl(t.out)}\nSaldo: ${brl(t.balance)}\n\n`+arr.map(e=>`${e.date.split('-').reverse().join('/')} | ${e.type==='entrada'?'Entrada':'Saída'} | ${e.description} | ${brl(e.amount)}${e.activity?' | '+e.activity:''}${e.categories?.length?' | '+e.categories.join(', '):''}`).join('\n');document.getElementById('reportOutput').innerHTML=reportHTML(arr);
+ if(navigator.share){try{await navigator.share({title:'Relatório financeiro',text:textReport});}catch(err){if(err.name!=='AbortError')alert('Não foi possível compartilhar neste momento.');}}
+ else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(textReport);alert('Relatório copiado. Agora você pode colar no WhatsApp ou em outro aplicativo.');}
+ else alert('Seu navegador não oferece compartilhamento direto. Use “Salvar PDF”.');
+}
+function exportData(){const blob=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='backup-controle-financeiro.json';a.click();URL.revokeObjectURL(url);}
+function importData(ev){
+ const file=ev.target.files[0];if(!file)return;
+ const r=new FileReader();r.onload=async()=>{
+  try{
+   const data=JSON.parse(r.result);
+   if(!Array.isArray(data)||!data.every(e=>e.date&&e.description&&Number(e.amount)>0&&['entrada','saida'].includes(e.type)))throw Error();
+   if(!confirm('Importar substituirá os lançamentos atuais desta conta. Os novos registros serão enviados primeiro; depois os atuais serão removidos. Continuar?'))return;
+   const payload=data.map(e=>({user_id:currentUser.id,date:e.date,amount:Number(e.amount),description:e.description,activity:e.activity||'',categories:Array.isArray(e.categories)?e.categories:(e.category?[e.category]:[]),type:e.type}));
+   const oldIds=entries.map(e=>e.id);let inserted=[];
+   if(payload.length){const {data:newRows,error}=await sb.from('movimentacoes').insert(payload).select();if(error)throw error;inserted=newRows||[];}
+   if(oldIds.length){const {error}=await sb.from('movimentacoes').delete().eq('user_id',currentUser.id).in('id',oldIds);if(error){alert('O backup foi enviado, mas não foi possível remover os registros antigos. Confira a lista para evitar duplicatas.');}}
+   entries=inserted.map(normalizeEntry);save();setStatus('Backup importado e sincronizado.');alert('Backup importado.');
+  }catch(err){alert('Não foi possível importar: '+(err.message||'verifique se o arquivo é válido.'));}
+  finally{ev.target.value='';}
+ };r.readAsText(file);
+}
+startApp();
+</script>
+</body></html>
